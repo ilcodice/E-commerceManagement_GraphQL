@@ -5,13 +5,13 @@ const {
   GraphQLFloat,
   GraphQLList,
   GraphQLNonNull,
-  GraphQLInputObjectType,
   GraphQLSchema,
 } = require("graphql");
 
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 
+// Product GraphQL Type
 const ProductType = new GraphQLObjectType({
   name: "Product",
   fields: () => ({
@@ -22,14 +22,15 @@ const ProductType = new GraphQLObjectType({
   }),
 });
 
+// Order GraphQL Type
 const OrderType = new GraphQLObjectType({
   name: "Order",
   fields: () => ({
     id: { type: GraphQLID },
     products: {
       type: new GraphQLList(ProductType),
-      resolve(parent) {
-        return Product.find({ _id: { $in: parent.products } });
+      async resolve(parent) {
+        return await Product.find({ _id: { $in: parent.products } });
       },
     },
     total: { type: GraphQLFloat },
@@ -37,38 +38,40 @@ const OrderType = new GraphQLObjectType({
   }),
 });
 
+// Root Query
 const RootQuery = new GraphQLObjectType({
   name: "RootQueryType",
   fields: {
     getAllProducts: {
       type: new GraphQLList(ProductType),
-      resolve() {
-        return Product.find();
+      async resolve() {
+        return await Product.find();
       },
     },
     getProductById: {
       type: ProductType,
       args: { id: { type: GraphQLID } },
-      resolve(_, args) {
-        return Product.findById(args.id);
+      async resolve(_, args) {
+        return await Product.findById(args.id);
       },
     },
     getAllOrders: {
       type: new GraphQLList(OrderType),
-      resolve() {
-        return Order.find();
+      async resolve() {
+        return await Order.find();
       },
     },
     getOrderById: {
       type: OrderType,
       args: { id: { type: GraphQLID } },
-      resolve(_, args) {
-        return Order.findById(args.id);
+      async resolve(_, args) {
+        return await Order.findById(args.id);
       },
     },
   },
 });
 
+// Mutations
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -103,6 +106,7 @@ const Mutation = new GraphQLObjectType({
         return await order.save();
       },
     },
+
     updateProduct: {
       type: ProductType,
       args: {
@@ -115,8 +119,7 @@ const Mutation = new GraphQLObjectType({
         const updates = {};
         if (args.name !== undefined) updates.name = args.name;
         if (args.price !== undefined) updates.price = args.price;
-        if (args.description !== undefined)
-          updates.description = args.description;
+        if (args.description !== undefined) updates.description = args.description;
 
         return await Product.findByIdAndUpdate(args.id, updates, { new: true });
       },
